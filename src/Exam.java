@@ -12,6 +12,11 @@ public class Exam extends Activity{
         this.location = location;
         this.course = course;
     }
+    public Course getCourse() { return course; }
+    public String getLocation() { return location; }
+    public String getExamType() { return examType; }
+    public int getScorePercentage() { return scorePercentage; }
+    public void setLocation(String location) { this.location = location; }
 
     public void setExamScore(int score){
         this.scorePercentage = score;

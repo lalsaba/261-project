@@ -12,6 +12,10 @@ public class Event extends Activity {
         return eventType;
     }
 
+    public void setEventType(String eventType) {
+        this.eventType = eventType;
+    }
+
     @Override
     public String toFileString() {
         return "EVENT|" + super.toFileString() + "|" + eventType;

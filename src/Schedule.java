@@ -153,6 +153,14 @@ public class Schedule {
             firstDate = firstDate.plusDays(1);
         }
     }
+    public void removeCourse(Course c){
+        for(int i = scheduleList.size()- 1; i>=0; i--){
+            Activity act = scheduleList.get(i);
+            if(act instanceof ClassSession && ((ClassSession) act ).getCourse().equals(c)){
+                scheduleList.remove(i);
+            }
+        }
+    }
 
 
 }
