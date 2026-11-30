@@ -84,7 +84,8 @@ public class Main {
             System.out.println("Priority: " + a.getPriority());
             System.out.println("-------------------------");
         }
-        schedule.removeCourse(c1);
-        schedule.printSchedule();
+
+
+
     }
 }
