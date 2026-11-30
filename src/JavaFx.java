@@ -52,15 +52,12 @@ public class JavaFx extends Application {
         availableCourses.add(javaCourse);
         availableCourses.add(mathCourse);
 
-        Event event = new Event(
-                "Hangout",
-                LocalDateTime.of(2026, 12, 2, 17, 0),
-                LocalDateTime.of(2026, 12, 2, 20, 0),
-                "low",
-                "Personal"
-        );
-
-        schedule.addActivity(event);
+        try {
+            FileManager.loadCourses(student, schedule);
+            FileManager.loadActivities(schedule, student);
+        } catch (Exception e) {
+            showMessage("Could not load saved data.");
+        }
 
         dashboardBox = new VBox();
         scheduleBox = new VBox();
@@ -82,6 +79,11 @@ public class JavaFx extends Application {
         stage.setTitle("Student Planner");
         stage.setScene(scene);
         stage.show();
+    }
+    @Override
+    public void stop() throws Exception {
+        FileManager.saveCourses(student.getCourseList());
+        FileManager.saveActivities(schedule.getScheduleList());
     }
 
     private void buildDashboard() {
@@ -156,10 +158,16 @@ public class JavaFx extends Application {
             CheckBox checkBox =
                     new CheckBox(activity.getActivityTitle());
 
+            checkBox.setOnAction(e -> {
+                activity.setCompleted();
+                buildDashboard();
+                buildSchedule();
+            });
+
             if (activity.getPriority().equalsIgnoreCase("high")) {
                 highBox.getChildren().add(checkBox);
             } else if (activity.getPriority().equalsIgnoreCase("normal")) {
-                mediumBox.getChildren().add(checkBox);
+                normalBox.getChildren().add(checkBox);
             } else {
                 lowBox.getChildren().add(checkBox);
             }
@@ -169,7 +177,7 @@ public class JavaFx extends Application {
                 topRow,
                 new Separator(),
                 highBox,
-                mediumBox,
+                normalBox,
                 lowBox
         );
     }
@@ -401,7 +409,7 @@ public class JavaFx extends Application {
                     title,
                     LocalDateTime.of(2026, 12, 10, 10, 0),
                     LocalDateTime.of(2026, 12, 10, 11, 0),
-                    "medium",
+                    "normal",
                     "Personal"
             );
 
