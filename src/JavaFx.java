@@ -146,7 +146,7 @@ public class JavaFx extends Application {
         });
 
         VBox highBox = createPriorityBox("High");
-        VBox mediumBox = createPriorityBox("Medium");
+        VBox normalBox = createPriorityBox("Normal");
         VBox lowBox = createPriorityBox("Low");
 
         Dashboard dashboard = new Dashboard(schedule);
@@ -158,7 +158,7 @@ public class JavaFx extends Application {
 
             if (activity.getPriority().equalsIgnoreCase("high")) {
                 highBox.getChildren().add(checkBox);
-            } else if (activity.getPriority().equalsIgnoreCase("medium")) {
+            } else if (activity.getPriority().equalsIgnoreCase("normal")) {
                 mediumBox.getChildren().add(checkBox);
             } else {
                 lowBox.getChildren().add(checkBox);
