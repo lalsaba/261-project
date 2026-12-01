@@ -11,18 +11,52 @@ public class Main {
 
         Course c1 = new Course(
                 "Java", "ICS108", "Eman",
-                LocalDateTime.of(2026, 12, 1, 9, 0),
-                LocalDateTime.of(2026, 12, 1, 10, 0),
-                "mw", "22-339i");
+                LocalDateTime.of(2026, 12, 1, 11, 0),
+                LocalDateTime.of(2026, 12, 1, 13, 45),
+                "mw", "22-339");
 
         s1.addCourse(c1);
         schedule.addCourse(c1);
 
+        Course c2 = new Course("Calculus" , "MATH102" , "Munira" ,
+                LocalDateTime.of(2026,12,1,9,0),
+                LocalDateTime.of(2026,12,1,10,0),"utr","7-120");
+
+        s1.addCourse(c2);
+        schedule.addCourse(c2);
+
+        Course c3 = new Course(
+                "Physics", "PHYS102", "Ahmed",
+                LocalDateTime.of(2026, 12, 1, 10, 0),
+                LocalDateTime.of(2026, 12, 1, 10, 50),
+                "utr", "6-125");
+
+        s1.addCourse(c3);
+        schedule.addCourse(c3);
+
+        Course c4 = new Course(
+                "English", "ENGL214", "Dawn",
+                LocalDateTime.of(2026, 12, 1, 11, 0),
+                LocalDateTime.of(2026, 12, 1, 11, 50),
+                "utr", "7-122");
+
+        s1.addCourse(c4);
+        schedule.addCourse(c4);
+
+        Course c5 = new Course(
+                "Business", "BUS200", "Khalid",
+                LocalDateTime.of(2026, 12, 1, 14, 0),
+                LocalDateTime.of(2026, 12, 1, 15, 0),
+                "mw", "24-1001");
+
+        s1.addCourse(c5);
+        schedule.addCourse(c5);
+
         Exam exam = new Exam(
                 "Java Midterm",
-                LocalDateTime.of(2026, 12, 2, 12, 0),
-                LocalDateTime.of(2026, 12, 2, 13, 0),
-                "high", "Room 101", c1);
+                LocalDateTime.of(2026, 12, 2, 16, 0),
+                LocalDateTime.of(2026, 12, 2, 18, 0),
+                "high", c4);
 
         exam.setExamType("midterm");
         exam.setExamScore(95);
@@ -64,8 +98,8 @@ public class Main {
 
         for (Activity a : loadedSchedule.getScheduleList()) {
             if (!(a instanceof ClassSession)) {
-                System.out.println(a.toFileString());
-                System.out.println("Completed: " + a.isCompleted());
+                System.out.println(a.showCutely());
+                System.out.println("Completed: " + a.isCompleted()+"\n");
             }
         }
         Dashboard dashboard = new Dashboard(loadedSchedule);
@@ -83,7 +117,10 @@ public class Main {
             System.out.println("End: " + a.getEndTime().format(format));
             System.out.println("Priority: " + a.getPriority());
             System.out.println("-------------------------");
+
+
         }
+
 
 
 

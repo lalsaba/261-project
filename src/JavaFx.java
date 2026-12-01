@@ -1,482 +1,248 @@
 import javafx.application.Application;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-import javafx.scene.Scene;
+import javafx.geometry.*;
+import javafx.scene.*;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
-
+import java.io.FileNotFoundException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
+import java.time.format.DateTimeParseException;
+import java.util.Optional;
 
 public class JavaFx extends Application {
-
     private Student student;
     private Schedule schedule;
 
-    private ArrayList<Course> availableCourses;
+   //to save data after every set on action
+    public void saveData() {
+        try {
+            FileManager.saveAll(student.getCourseList(), schedule.getScheduleList());
+        } catch (FileNotFoundException ex) {
+            throw new RuntimeException(ex);
+        }
+    }
 
-    private VBox dashboardBox;
-    private VBox scheduleBox;
-
+    // Shows a one-box popup and returns whatever the user typed (empty if Cancel)
+    private Optional<String> askText(String prompt) {
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.setHeaderText(prompt);
+        return dialog.showAndWait();
+    }
     @Override
     public void start(Stage stage) {
-
-        student = new Student("Leen", "123");
+        // create the data objects and load the saved data
+        student = new Student("student name", "123");
         schedule = new Schedule();
+        FileManager.loadAll(schedule, student);
 
-        // Courses prepared by the programmer
-        availableCourses = new ArrayList<>();
+        // BorderPane splits the window into 5 areas: top, left, center, right, bottom
+        BorderPane root = new BorderPane();
 
-        Course javaCourse = new Course(
-                "Java",
-                "ICS 108",
-                "Eman",
-                LocalDateTime.of(2026, 12, 1, 9, 0),
-                LocalDateTime.of(2026, 12, 1, 10, 0),
-                "mw",
-                "6-1002"
-        );
+        // ===== TOP BAR =====
+        HBox topBar = new HBox(10);
+        topBar.setPadding(new Insets(10));
+        topBar.setAlignment(Pos.CENTER_LEFT);
+        topBar.setStyle("-fx-background-color: #4a6fa5;");
 
-        Course mathCourse = new Course(
-                "Math",
-                "CALC 101",
-                "Instructor",
-                LocalDateTime.of(2026, 12, 1, 11, 0),
-                LocalDateTime.of(2026, 12, 1, 12, 0),
-                "utr",
-                "5-204"
-        );
+        Label title = new Label("Student Organizer");
+        title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: white;");
 
-        availableCourses.add(javaCourse);
-        availableCourses.add(mathCourse);
+        // to push the buttons to the right
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Event event = new Event(
-                "Hangout",
-                LocalDateTime.of(2026, 12, 2, 17, 0),
-                LocalDateTime.of(2026, 12, 2, 20, 0),
-                "low",
-                "Personal"
-        );
+        Button addActivityBtn = new Button("Add Activity");
+        addActivityBtn.setOnAction(e -> {
+            Optional<String> type = askText("Enter activity type (Event, Deadline, StudySession):");
+            Optional<String> name = askText("Enter activity name:");
+            Optional<String> start = askText("Start time (e.g. 2026-12-01T13:00):");
+            Optional<String> end = askText("End time (e.g. 2026-12-01T14:00):");
+            Optional<String> priority = askText("Priority (high, normal, low):");
 
-        schedule.addActivity(event);
+            if (type.isEmpty() || name.isEmpty() || start.isEmpty()
+                    || end.isEmpty() || priority.isEmpty()) {
+                return;
+            }
 
-        dashboardBox = new VBox();
-        scheduleBox = new VBox();
+            try {
+                String kind = type.get().toLowerCase();
+                String activityName = name.get().trim();
+                String pri = priority.get().trim().toLowerCase();
+                LocalDateTime startTime = LocalDateTime.parse(start.get().trim());
+                LocalDateTime endTime = LocalDateTime.parse(end.get().trim());
 
-        buildDashboard();
-        buildSchedule();
+                Activity activity;
+                if (kind.equals("event")) {
+                    activity = new Event(activityName, startTime, endTime, pri, "personal");
+                } else if (kind.equals("deadline")) {
+                    activity = new Deadline(activityName, startTime, endTime, pri);
+                } else {
+                    activity = new StudySession(activityName, startTime, endTime, pri);
+                }
 
-        SplitPane splitPane = new SplitPane();
+                if (schedule.addActivity(activity)) {
+                    saveData();
+                    root.setCenter(buildScheduleView());
+                }
+            } catch (DateTimeParseException ex) {
+                System.out.println("Wrong date format. Use 2026-12-01T13:00");
+            }
 
-        splitPane.getItems().addAll(
-                dashboardBox,
-                scheduleBox
-        );
 
-        splitPane.setDividerPositions(0.4);
+        });
 
-        Scene scene = new Scene(splitPane, 1200, 750);
 
-        stage.setTitle("Student Planner");
+        Button removeActivityBtn = new Button("Remove Activity");
+
+        topBar.getChildren().addAll(title, spacer, addActivityBtn, removeActivityBtn);
+        root.setTop(topBar);
+
+        // ===== LEFT SIDEBAR =====
+        VBox sidebar = new VBox(10);
+        sidebar.setPadding(new Insets(10));
+        sidebar.setPrefWidth(160);
+        sidebar.setStyle("-fx-background-color: #eef2f7;");
+
+        Label sectionsTitle = new Label("Sections");
+        sectionsTitle.setStyle("-fx-font-weight: bold;");
+
+        Button dashboardBtn = new Button("Dashboard");
+        Button scheduleBtn = new Button("Schedule");
+        Button coursesBtn = new Button("Courses");
+
+        // make every side button the same width
+        dashboardBtn.setMaxWidth(Double.MAX_VALUE);
+        scheduleBtn.setMaxWidth(Double.MAX_VALUE);
+        coursesBtn.setMaxWidth(Double.MAX_VALUE);
+
+        sidebar.getChildren().addAll(sectionsTitle, dashboardBtn, scheduleBtn, coursesBtn);
+        root.setLeft(sidebar);
+
+        // ===== SIDEBAR ACTIONS: swap what the center shows =====
+        dashboardBtn.setOnAction(e -> root.setCenter(buildDashboardView()));
+        scheduleBtn.setOnAction(e -> root.setCenter(buildScheduleView()));
+        coursesBtn.setOnAction(e -> root.setCenter(buildCoursesView()));
+
+        // Start on the schedule screen
+        root.setCenter(buildScheduleView());
+
+        // ===== WINDOW SETUP =====
+        Scene scene = new Scene(root, 860, 600);
+        stage.setTitle("Student Organizer");
         stage.setScene(scene);
         stage.show();
     }
 
-    private void buildDashboard() {
+    // ===== SCREEN: DASHBOARD (placeholder for the checklist) =====
+    public VBox buildDashboardView() {
+        VBox view = new VBox(10);
+        view.setPadding(new Insets(10));
 
-        dashboardBox.getChildren().clear();
-        dashboardBox.setPadding(new Insets(20));
-        dashboardBox.setSpacing(20);
+        Label heading = new Label("Dashboard");
+        heading.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
 
-        Label title = new Label("Dashboard");
-
-        title.setStyle(
-                "-fx-font-size: 25px;" +
-                        "-fx-font-weight: bold;"
-        );
-
-        MenuButton menuButton = new MenuButton("+");
-        menuButton.setStyle("-fx-font-size: 20px;");
-
-        MenuItem addCourseButton =
-                new MenuItem("Add Course");
-
-        MenuItem removeCourseButton =
-                new MenuItem("Remove Course");
-
-        MenuItem addActivityButton =
-                new MenuItem("Add Activity");
-
-        MenuItem removeActivityButton =
-                new MenuItem("Remove Activity");
-
-        menuButton.getItems().addAll(
-                addCourseButton,
-                removeCourseButton,
-                addActivityButton,
-                removeActivityButton
-        );
-
-        HBox topRow = new HBox();
-
-        topRow.setAlignment(Pos.CENTER_LEFT);
-        topRow.setSpacing(250);
-
-        topRow.getChildren().addAll(
-                title,
-                menuButton
-        );
-
-        addCourseButton.setOnAction(event -> {
-            showAddCourseWindow();
-        });
-
-        removeCourseButton.setOnAction(event -> {
-            showRemoveCourseWindow();
-        });
-
-        addActivityButton.setOnAction(event -> {
-            addActivity();
-        });
-
-        removeActivityButton.setOnAction(event -> {
-            showRemoveActivityWindow();
-        });
-
-        VBox highBox = createPriorityBox("High");
-        VBox mediumBox = createPriorityBox("Medium");
-        VBox lowBox = createPriorityBox("Low");
-
-        Dashboard dashboard = new Dashboard(schedule);
-
-        for (Activity activity : dashboard.getUpcomingAct()) {
-
-            CheckBox checkBox =
-                    new CheckBox(activity.getActivityTitle());
-
-            if (activity.getPriority().equalsIgnoreCase("high")) {
-                highBox.getChildren().add(checkBox);
-            } else if (activity.getPriority().equalsIgnoreCase("medium")) {
-                mediumBox.getChildren().add(checkBox);
-            } else {
-                lowBox.getChildren().add(checkBox);
-            }
-        }
-
-        dashboardBox.getChildren().addAll(
-                topRow,
-                new Separator(),
-                highBox,
-                mediumBox,
-                lowBox
-        );
+        view.getChildren().add(heading);
+        return view;
     }
 
-    private VBox createPriorityBox(String priority) {
 
-        Label title =
-                new Label(priority + " Priority");
-
-        title.setStyle(
-                "-fx-font-size: 18px;" +
-                        "-fx-font-weight: bold;"
-        );
-
-        VBox box = new VBox();
-        box.setSpacing(8);
-        box.getChildren().add(title);
-
-        return box;
-    }
-
-    private void buildSchedule() {
-
-        scheduleBox.getChildren().clear();
-        scheduleBox.setPadding(new Insets(20));
-        scheduleBox.setSpacing(15);
-
-        Label title = new Label("December 2026");
-
-        title.setStyle(
-                "-fx-font-size: 25px;" +
-                        "-fx-font-weight: bold;"
-        );
-
-        GridPane calendar = new GridPane();
-
-        calendar.setHgap(10);
-        calendar.setVgap(10);
+    // ===== SCREEN: SCHEDULE (the calendar) =====
+    public VBox buildScheduleView() {
+        VBox calendar = new VBox(5);
         calendar.setPadding(new Insets(10));
 
-        String[] days = {
-                "Sun", "Mon", "Tue", "Wed",
-                "Thu", "Fri", "Sat"
-        };
+        Label monthLabel = new Label("December 2026");
+        monthLabel.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
+        calendar.getChildren().add(monthLabel);
 
-        for (int i = 0; i < days.length; i++) {
-
-            Label dayLabel =
-                    new Label(days[i]);
-
-            dayLabel.setStyle("-fx-font-weight: bold;");
-            dayLabel.setMinWidth(100);
-            dayLabel.setAlignment(Pos.CENTER);
-
-            calendar.add(dayLabel, i, 0);
+        // Row of day names, Sunday first
+        HBox dayNamesRow = new HBox(5);
+        String[] dayNames = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+        for (String name : dayNames) {
+            Label l = new Label(name);
+            l.setPrefWidth(90);
+            l.setAlignment(Pos.CENTER);
+            dayNamesRow.getChildren().add(l);
         }
+        calendar.getChildren().add(dayNamesRow);
 
-        LocalDate currentDate =
-                LocalDate.of(2026, 12, 1);
-
-        LocalDate lastDate =
-                LocalDate.of(2026, 12, 31);
-
+        // Dec 1, 2026 is a Tuesday, which is the 3rd column (index 2) when Sunday comes first
         int firstDayOffset = 2;
 
-        while (!currentDate.isAfter(lastDate)) {
+        // 5 week rows, each with 7 day cells
+        for (int week = 0; week < 5; week++) {
+            HBox weekRow = new HBox(5);
 
-            int dayNumber =
-                    currentDate.getDayOfMonth();
+            for (int col = 0; col < 7; col++) {
+                int index = week * 7 + col;                  // 0 to 34
+                int dayNumber = index - firstDayOffset + 1;  // index 2 becomes day 1
 
-            int column =
-                    (firstDayOffset + dayNumber - 1) % 7;
+                VBox cell = new VBox(2);
+                cell.setPrefSize(90, 100);
+                cell.setPadding(new Insets(4));
+                cell.setStyle("-fx-border-color: #bbbbbb; -fx-background-color: white;");
 
-            int row =
-                    ((firstDayOffset + dayNumber - 1) / 7) + 1;
+                // Empty VBox that will hold the activity labels for this day
+                VBox activities = new VBox(2);
+                String text = "";
 
-            VBox dayBox = new VBox();
+                // Only real December days (1 to 31) get a number and activities
+                if (dayNumber >= 1 && dayNumber <= 31) {
+                    text = String.valueOf(dayNumber);
+                    LocalDate thisDate = LocalDate.of(2026, 12, dayNumber);
 
-            dayBox.setSpacing(5);
-            dayBox.setPadding(new Insets(8));
-            dayBox.setPrefSize(100, 100);
-
-            dayBox.setStyle(
-                    "-fx-border-color: lightgray;" +
-                            "-fx-border-radius: 5;"
-            );
-
-            Label dateLabel =
-                    new Label(String.valueOf(dayNumber));
-
-            dayBox.getChildren().add(dateLabel);
-
-            for (Activity activity : schedule.getScheduleList()) {
-
-                if (activity.getStartTime()
-                        .toLocalDate()
-                        .equals(currentDate)) {
-
-                    Label activityLabel =
-                            new Label(activity.getActivityTitle());
-
-                    activityLabel.setStyle(
-                            "-fx-background-color: lightblue;" +
-                                    "-fx-padding: 4;"
-                    );
-
-                    dayBox.getChildren().add(activityLabel);
+                    // Add a label for every activity that starts on this day
+                    for (Activity a : schedule.getScheduleList()) {
+                        if (a.getStartTime().toLocalDate().equals(thisDate)) {
+                            Label activityLabel = new Label(
+                                    a.getStartTime().toLocalTime() + " " + a.getActivityTitle());
+                            activityLabel.setMaxWidth(Double.MAX_VALUE);
+                            activityLabel.setStyle("-fx-background-color: lightblue; -fx-padding: 2;");
+                            activities.getChildren().add(activityLabel);
+                        }
+                    }
                 }
+
+                Label dayLabel = new Label(text);
+                dayLabel.setStyle("-fx-font-weight: bold;");
+
+                cell.getChildren().addAll(dayLabel, activities);
+                weekRow.getChildren().add(cell);
             }
-
-            calendar.add(dayBox, column, row);
-
-            currentDate =
-                    currentDate.plusDays(1);
+            calendar.getChildren().add(weekRow);
         }
 
-        scheduleBox.getChildren().addAll(
-                title,
-                calendar
-        );
+        return calendar;
     }
 
-    private void showAddCourseWindow() {
+    // ===== SCREEN: COURSES (list of course codes with Add/Drop) =====
+    public VBox buildCoursesView() {
+        VBox view = new VBox(10);
+        view.setPadding(new Insets(10));
 
-        ArrayList<String> courseCodes =
-                new ArrayList<>();
+        Label heading = new Label("My Courses");
+        heading.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
 
-        for (Course course : availableCourses) {
+        // ListView is a scrollable list box
+        ListView<String> courseList = new ListView<>();
 
-            boolean alreadyAdded = false;
-
-            for (Course addedCourse : student.getCourseList()) {
-                if (addedCourse.getCourseCode()
-                        .equals(course.getCourseCode())) {
-
-                    alreadyAdded = true;
-                }
-            }
-
-            if (!alreadyAdded) {
-                courseCodes.add(course.getCourseCode());
-            }
+        // Fill the list with only the course codes, using the current data
+        for (Course c : student.getCourseList()) {
+            courseList.getItems().add(c.getCourseCode());
         }
 
-        if (courseCodes.isEmpty()) {
-            showMessage("There are no courses available to add.");
-            return;
-        }
+        // Row of buttons sitting side by side
+        HBox buttonRow = new HBox(10);
+        Button addCourseBtn = new Button("Add");
+        Button dropCourseBtn = new Button("Drop");
 
-        ChoiceDialog<String> dialog =
-                new ChoiceDialog<>(
-                        courseCodes.get(0),
-                        courseCodes
-                );
+        // Actions go here later
 
-        dialog.setTitle("Add Course");
-        dialog.setHeaderText("Choose a course");
+        buttonRow.getChildren().addAll(addCourseBtn, dropCourseBtn);
 
-        dialog.showAndWait().ifPresent(selectedCode -> {
-
-            for (Course course : availableCourses) {
-
-                if (course.getCourseCode()
-                        .equals(selectedCode)) {
-
-                    student.addCourse(course);
-                    schedule.addCourse(course);
-
-                    buildDashboard();
-                    buildSchedule();
-                    break;
-                }
-            }
-        });
-    }
-
-    private void showRemoveCourseWindow() {
-
-        if (student.getCourseList().isEmpty()) {
-            showMessage("There are no added courses.");
-            return;
-        }
-
-        ArrayList<String> courseCodes =
-                new ArrayList<>();
-
-        for (Course course : student.getCourseList()) {
-            courseCodes.add(course.getCourseCode());
-        }
-
-        ChoiceDialog<String> dialog =
-                new ChoiceDialog<>(
-                        courseCodes.get(0),
-                        courseCodes
-                );
-
-        dialog.setTitle("Remove Course");
-        dialog.setHeaderText("Choose a course to remove");
-
-        dialog.showAndWait().ifPresent(selectedCode -> {
-
-            for (Course course : student.getCourseList()) {
-
-                if (course.getCourseCode()
-                        .equals(selectedCode)) {
-
-                    schedule.removeCourse(course);
-                    student.removeCourse(course);
-
-                    buildDashboard();
-                    buildSchedule();
-                    break;
-                }
-            }
-        });
-    }
-
-    private void addActivity() {
-
-        TextInputDialog dialog =
-                new TextInputDialog();
-
-        dialog.setTitle("Add Activity");
-        dialog.setHeaderText("Enter activity title");
-
-        dialog.showAndWait().ifPresent(title -> {
-
-            Event newEvent = new Event(
-                    title,
-                    LocalDateTime.of(2026, 12, 10, 10, 0),
-                    LocalDateTime.of(2026, 12, 10, 11, 0),
-                    "medium",
-                    "Personal"
-            );
-
-            schedule.addActivity(newEvent);
-
-            buildDashboard();
-            buildSchedule();
-        });
-    }
-
-    private void showRemoveActivityWindow() {
-
-        ArrayList<Activity> removableActivities =
-                new ArrayList<>();
-
-        ArrayList<String> activityNames =
-                new ArrayList<>();
-
-        for (Activity activity : schedule.getScheduleList()) {
-
-            if (!(activity instanceof ClassSession)) {
-
-                removableActivities.add(activity);
-
-                String name =
-                        activity.getTypeName()
-                                + ": "
-                                + activity.getActivityTitle()
-                                + " - "
-                                + activity.getStartTime()
-                                .toLocalDate();
-
-                activityNames.add(name);
-            }
-        }
-
-        if (activityNames.isEmpty()) {
-            showMessage("There are no activities to remove.");
-            return;
-        }
-
-        ChoiceDialog<String> dialog =
-                new ChoiceDialog<>(
-                        activityNames.get(0),
-                        activityNames
-                );
-
-        dialog.setTitle("Remove Activity");
-        dialog.setHeaderText("Choose an activity to remove");
-
-        dialog.showAndWait().ifPresent(selectedName -> {
-
-            int selectedIndex =
-                    activityNames.indexOf(selectedName);
-
-            Activity selectedActivity =
-                    removableActivities.get(selectedIndex);
-
-            schedule.getScheduleList()
-                    .remove(selectedActivity);
-
-            buildDashboard();
-            buildSchedule();
-        });
-    }
-
-    private void showMessage(String message) {
-
-        Alert alert =
-                new Alert(Alert.AlertType.INFORMATION);
-
-        alert.setTitle("Student Planner");
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+        view.getChildren().addAll(heading, courseList, buttonRow);
+        return view;
     }
 
     public static void main(String[] args) {

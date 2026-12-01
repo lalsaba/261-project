@@ -5,6 +5,15 @@ import java.util.Scanner;
 
 public class FileManager {
 
+
+    public static void saveAll(ArrayList<Course> courses,ArrayList<Activity> activities) throws FileNotFoundException{
+        try{saveCourses(courses);} catch (FileNotFoundException e) {
+            throw new RuntimeException(e);
+        }
+        try{saveActivities(activities);} catch (FileNotFoundException e) {
+            throw new RuntimeException(e);
+        }
+    }
     public static void saveCourses(ArrayList<Course> courses) throws FileNotFoundException{
         PrintWriter writer = new PrintWriter("courses.txt");
 
@@ -42,6 +51,16 @@ public class FileManager {
 
             String[] data = line.split("\\|", -1);
 
+            /*
+            data 0 name
+            data 1 code
+            data 2 instructor
+            data 3 start
+            data 4 end
+            data 5 meeting time
+            data 6 location
+             */
+            //name code instructor start end meetingdays locations
             Course course = new Course(data[0], data[1], data[2], LocalDateTime.parse(data[3]), LocalDateTime.parse(data[4]), data[5], data[6]);
 
             student.addCourse(course);
@@ -66,6 +85,14 @@ public class FileManager {
 
             String line = reader.nextLine();
             String[] data = line.split("\\|", -1);
+            /*
+            data 0 type event study deadline exam etc
+            data 1 title
+            data 2 start
+            data 3 end
+            data 4 priority
+            data 5 completed
+             */
 
             String type = data[0];
 
@@ -108,11 +135,11 @@ public class FileManager {
                 if (course != null) {
                     Exam exam = new Exam(
                             title, start, end, priority,
-                            data[8], course
+                             course
                     );
 
                     exam.setExamType(data[6]);
-                    exam.setExamScore(Integer.parseInt(data[9]));
+                    exam.setExamScore(Integer.parseInt(data[8]));
 
                     activity = exam;
                 }
@@ -129,4 +156,13 @@ public class FileManager {
         reader.close();
     }
 
+    public static void loadAll(Schedule schedule, Student student){
+        try{
+            loadCourses(student,schedule);
+            loadActivities(schedule, student);
+        } catch (FileNotFoundException e) {
+            throw new RuntimeException(e);
+        }
+    }
 }
+

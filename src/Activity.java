@@ -1,4 +1,5 @@
 import java.time.*;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 
@@ -92,6 +93,12 @@ public abstract class Activity implements Comparable<Activity> {
     @Override
     public String toString() {
         return getTypeName() + ": " + activityTitle + "|" + startTime + "|" + endTime + "|" + priority ;
+    }
+
+    public String showCutely(){
+        DateTimeFormatter dateFormat = DateTimeFormatter.ofPattern("EEEE, dd MMMM yyyy");
+        DateTimeFormatter timeFormat = DateTimeFormatter.ofPattern("hh:mm a", Locale.US);
+        return getTypeName() + ": " + activityTitle + "|" + startTime.format(timeFormat) + "-" + endTime.format(timeFormat);
     }
 }
 

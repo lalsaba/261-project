@@ -8,15 +8,15 @@ public class Dashboard {
         this.schedule = schedule;
     }
     public ArrayList<Activity> getUpcomingAct() {
-        ArrayList<Activity> upcomig = new ArrayList<>();
+        ArrayList<Activity> upcoming = new ArrayList<>();
 
     for(Activity a : schedule.getScheduleList()){
         if(!a.isCompleted()
                 && !( a instanceof ClassSession)
                 && a.getEndTime().isAfter(LocalDateTime.now())){
-            upcomig.add(a);
+            upcoming.add(a);
         }
-     } upcomig.sort(Comparator.comparing(Activity::getStartTime));
-    return upcomig;
+     } upcoming.sort(Comparator.comparing(Activity::getStartTime));
+    return upcoming;
     }
 }
