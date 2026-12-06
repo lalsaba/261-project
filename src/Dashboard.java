@@ -16,7 +16,15 @@ public class Dashboard {
                 && a.getEndTime().isAfter(LocalDateTime.now())){
             upcoming.add(a);
         }
-     } upcoming.sort(Comparator.comparing(Activity::getStartTime));
+     } for(int i =0; i< upcoming.size();i++){
+        for(int j= 1; j < upcoming.size(); j++){
+            if(upcoming.get(i).getStartTime().compareTo(upcoming.get(j).getStartTime())>0){
+                Activity act =upcoming.get(i);
+                upcoming.set(i,upcoming.get(j));
+                upcoming.set(j,act);
+            }
+        }
+        }
     return upcoming;
     }
 }
