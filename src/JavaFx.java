@@ -98,7 +98,7 @@ public class JavaFx extends Application {
         topBar.getChildren().addAll(title, spacer, addActivityBtn, removeActivityBtn);
         root.setTop(topBar);
 
-        // ===== LEFT SIDEBAR =====
+        // ===== LEFT SIDEBAR ====
         VBox sidebar = new VBox(10);
         sidebar.setPadding(new Insets(10));
         sidebar.setPrefWidth(160);
