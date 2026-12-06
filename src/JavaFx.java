@@ -134,7 +134,7 @@ public class JavaFx extends Application {
         stage.show();
     }
 
-    // ===== SCREEN: DASHBOARD (placeholder for the checklist) =====
+    // ===== SCREEN: DASHBOARD (placeholder for the checklist) ====
     public VBox buildDashboardView() {
         VBox view = new VBox(10);
         view.setPadding(new Insets(10));
