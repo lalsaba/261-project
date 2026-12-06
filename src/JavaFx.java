@@ -8,6 +8,7 @@ import java.io.FileNotFoundException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Optional;
 
 public class JavaFx extends Application {
@@ -141,8 +142,40 @@ public class JavaFx extends Application {
 
         Label heading = new Label("Dashboard");
         heading.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
-
         view.getChildren().add(heading);
+        Label heading2 = new Label("Upcoming Activities");
+        heading2.setStyle("-fx-front-size: 18px; -fx-font-weight: bold;");
+        view.getChildren().add(heading2);
+
+        ArrayList<Activity> priActs = schedule.getPriAct();
+
+        Label highL = new Label("High:");
+        highL.setStyle("-fx-front-size: 15px; -fx-font-weight: bold;");
+        view.getChildren().add(highL);
+        for(Activity a: priActs){
+            if(a.getPriority().equalsIgnoreCase("high")){
+                Label actl = new Label(a.getActivityTitle() + "|" + a.getStartTime());
+                view.getChildren().add(actl);
+            }
+        }
+        Label normL = new Label("Normal:");
+        normL.setStyle("-fx-front-size: 15px; -fx-font-weight: bold;");
+        view.getChildren().add(normL);
+        for(Activity a: priActs){
+            if(a.getPriority().equalsIgnoreCase("normal")){
+                Label actl = new Label(a.getActivityTitle() + "|" + a.getStartTime());
+                view.getChildren().add(actl);
+            }
+        }
+        Label lowL = new Label("Low:");
+        lowL.setStyle("-fx-front-size: 15px; -fx-font-weight: bold;");
+        view.getChildren().add(lowL);
+        for(Activity a: priActs){
+            if(a.getPriority().equalsIgnoreCase("low")){
+                Label actl = new Label(a.getActivityTitle() + "|" + a.getStartTime());
+                view.getChildren().add(actl);
+            }
+        }
         return view;
     }
 
