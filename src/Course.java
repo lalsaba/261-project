@@ -44,6 +44,8 @@ public class Course {
         return endTime;
     }
 
+
+
     @Override
     public String toString(){
         return "Course name: "+ getCourseName() + " | Course code: " + getCourseCode()  + "\n";

@@ -70,6 +70,29 @@ public class FileManager {
         reader.close();
     }
 
+    public static Course parseCourse(String line) {
+        String[] data = line.split("\\|", -1);
+        return new Course(data[0], data[1], data[2],
+                LocalDateTime.parse(data[3]), LocalDateTime.parse(data[4]),
+                data[5], data[6]);
+    }
+
+    public static ArrayList<Course> loadCatalog() throws FileNotFoundException {
+        ArrayList<Course> catalog = new ArrayList<>();
+        File file = new File("catalog.txt");
+        if (!file.exists()) {
+            return catalog;
+        }
+        Scanner reader = new Scanner(file);
+        while (reader.hasNextLine()) {
+            String line = reader.nextLine().trim();
+            if (!line.isEmpty()) {
+                catalog.add(parseCourse(line));
+            }
+        }
+        reader.close();
+        return catalog;
+    }
 
     public static void loadActivities(Schedule schedule, Student student) throws FileNotFoundException {
 
@@ -154,6 +177,14 @@ public class FileManager {
         }
 
         reader.close();
+    }
+
+    public static void saveCatalog(ArrayList<Course> catalog) throws FileNotFoundException {
+        PrintWriter writer = new PrintWriter("catalog.txt");
+        for (Course c : catalog) {
+            writer.println(c.toFileString());
+        }
+        writer.close();
     }
 
     public static void loadAll(Schedule schedule, Student student){

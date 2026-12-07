@@ -14,6 +14,9 @@ import java.util.Optional;
 public class JavaFx extends Application {
     private Student student;
     private Schedule schedule;
+    private ArrayList<Course> catalog;
+    private BorderPane root;
+
 
    //to save data after every set on action
     public void saveData() {
@@ -24,36 +27,43 @@ public class JavaFx extends Application {
         }
     }
 
-    // Shows a one-box popup and returns whatever the user typed (empty if Cancel)
+    // to input from user
     private Optional<String> askText(String prompt) {
         TextInputDialog dialog = new TextInputDialog();
         dialog.setHeaderText(prompt);
         return dialog.showAndWait();
     }
+
     @Override
     public void start(Stage stage) {
         // create the data objects and load the saved data
         student = new Student("student name", "123");
         schedule = new Schedule();
+
         FileManager.loadAll(schedule, student);
+        try { //to load course offering
+            catalog = FileManager.loadCatalog();
+        } catch (FileNotFoundException ex) {
+            throw new RuntimeException(ex);
+        }
 
-        // BorderPane splits the window into 5 areas: top, left, center, right, bottom
-        BorderPane root = new BorderPane();
+        root = new BorderPane();
 
-        // ===== TOP BAR =====
+        //top bar w 10 spacing
         HBox topBar = new HBox(10);
         topBar.setPadding(new Insets(10));
-        topBar.setAlignment(Pos.CENTER_LEFT);
         topBar.setStyle("-fx-background-color: #4a6fa5;");
 
         Label title = new Label("Student Organizer");
-        title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: white;");
+        title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold");
 
         // to push the buttons to the right
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
+        //button add activity
         Button addActivityBtn = new Button("Add Activity");
+            //popups for new activty
         addActivityBtn.setOnAction(e -> {
             Optional<String> type = askText("Enter activity type (Event, Deadline, StudySession):");
             Optional<String> name = askText("Enter activity name:");
@@ -68,10 +78,10 @@ public class JavaFx extends Application {
 
             try {
                 String kind = type.get().toLowerCase();
-                String activityName = name.get().trim();
-                String pri = priority.get().trim().toLowerCase();
-                LocalDateTime startTime = LocalDateTime.parse(start.get().trim());
-                LocalDateTime endTime = LocalDateTime.parse(end.get().trim());
+                String activityName = name.get();
+                String pri = priority.get().toLowerCase();
+                LocalDateTime startTime = LocalDateTime.parse(start.get());
+                LocalDateTime endTime = LocalDateTime.parse(end.get());
 
                 Activity activity;
                 if (kind.equals("event")) {
@@ -87,7 +97,7 @@ public class JavaFx extends Application {
                     root.setCenter(buildScheduleView());
                 }
             } catch (DateTimeParseException ex) {
-                System.out.println("Wrong date format. Use 2026-12-01T13:00");
+                System.out.println("Date format is wrong; ex: 2026-12-01T13:00");
             }
 
 
@@ -95,11 +105,38 @@ public class JavaFx extends Application {
 
 
         Button removeActivityBtn = new Button("Remove Activity");
+        removeActivityBtn.setOnAction(e -> {
+            Optional<String> typed = askText("Type the name of the activity to remove:");
+            if (typed.isEmpty()) {
+                return;
+            }
+
+            String name = typed.get();
+            Activity found = null;
+            //to find activity
+            for (Activity a : schedule.getScheduleList()) {
+                //if activity isn't a courses and the activity name = input
+                if (!(a instanceof ClassSession) && a.getActivityTitle().equalsIgnoreCase(name)) {
+                    found = a;
+                    break;
+                }
+            }
+
+            if (found == null) {
+                new Alert(Alert.AlertType.INFORMATION, "No activity found").showAndWait();
+                return;
+            }
+
+            schedule.removeActivity(found);
+            saveData();
+            root.setCenter(buildScheduleView());
+        });
+
 
         topBar.getChildren().addAll(title, spacer, addActivityBtn, removeActivityBtn);
         root.setTop(topBar);
 
-        // ===== LEFT SIDEBAR ====
+        //left updown buttons
         VBox sidebar = new VBox(10);
         sidebar.setPadding(new Insets(10));
         sidebar.setPrefWidth(160);
@@ -120,22 +157,22 @@ public class JavaFx extends Application {
         sidebar.getChildren().addAll(sectionsTitle, dashboardBtn, scheduleBtn, coursesBtn);
         root.setLeft(sidebar);
 
-        // ===== SIDEBAR ACTIONS: swap what the center shows =====
+        //buttons to show differnet screens
         dashboardBtn.setOnAction(e -> root.setCenter(buildDashboardView()));
         scheduleBtn.setOnAction(e -> root.setCenter(buildScheduleView()));
         coursesBtn.setOnAction(e -> root.setCenter(buildCoursesView()));
 
-        // Start on the schedule screen
+        //start at schedule
         root.setCenter(buildScheduleView());
 
-        // ===== WINDOW SETUP =====
+        //general window
         Scene scene = new Scene(root, 860, 600);
         stage.setTitle("Student Organizer");
         stage.setScene(scene);
         stage.show();
     }
 
-    // ===== SCREEN: DASHBOARD (placeholder for the checklist) ====
+    //DASHBOARD
     public VBox buildDashboardView() {
         VBox view = new VBox(10);
         view.setPadding(new Insets(10));
@@ -190,7 +227,7 @@ public class JavaFx extends Application {
     }
 
 
-    // ===== SCREEN: SCHEDULE (the calendar) =====
+    //SCHEDULE
     public VBox buildScheduleView() {
         VBox calendar = new VBox(5);
         calendar.setPadding(new Insets(10));
@@ -235,7 +272,7 @@ public class JavaFx extends Application {
                     text = String.valueOf(dayNumber);
                     LocalDate thisDate = LocalDate.of(2026, 12, dayNumber);
 
-                    // Add a label for every activity that starts on this day
+                    //add each activity to the day
                     for (Activity a : schedule.getScheduleList()) {
                         if (a.getStartTime().toLocalDate().equals(thisDate)) {
                             Label activityLabel = new Label(
@@ -259,32 +296,63 @@ public class JavaFx extends Application {
         return calendar;
     }
 
-    // ===== SCREEN: COURSES (list of course codes with Add/Drop) =====
+    //COURSES
     public VBox buildCoursesView() {
         VBox view = new VBox(10);
         view.setPadding(new Insets(10));
 
-        Label heading = new Label("My Courses");
+        Label heading = new Label("Courses");
         heading.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
 
-        // ListView is a scrollable list box
-        ListView<String> courseList = new ListView<>();
 
-        // Fill the list with only the course codes, using the current data
-        for (Course c : student.getCourseList()) {
-            courseList.getItems().add(c.getCourseCode());
+        //catalog list on the left
+        ListView<String> catalogList = new ListView<>();
+        for (Course c : catalog) {
+            catalogList.getItems().add(c.getCourseCode());
         }
 
-        // Row of buttons sitting side by side
-        HBox buttonRow = new HBox(10);
-        Button addCourseBtn = new Button("Add");
-        Button dropCourseBtn = new Button("Drop");
+        //added on the left
+        ListView<String> myList = new ListView<>();
+        for (Course c : student.getCourseList()) {
+            myList.getItems().add(c.getCourseCode());
+        }
 
-        // Actions go here later
+        VBox catalogBox = new VBox(5, new Label("Available"), catalogList);
+        VBox myBox = new VBox(5, new Label("My courses"), myList);
+        HBox lists = new HBox(20, catalogBox, myBox);
 
-        buttonRow.getChildren().addAll(addCourseBtn, dropCourseBtn);
+        Button addBtn = new Button("Add");
+        addBtn.setOnAction(e -> {
+            String code = catalogList.getSelectionModel().getSelectedItem();
 
-        view.getChildren().addAll(heading, courseList, buttonRow);
+            for (Course offering : catalog) {
+                if (offering.getCourseCode().equals(code)) {
+                    student.addCourse(offering);
+                    schedule.addCourse(offering);
+                    saveData();
+                    root.setCenter(buildCoursesView());
+                    return;
+                }
+            }
+        });
+
+        Button dropBtn = new Button("Drop");
+        dropBtn.setOnAction(e -> {
+            String code = myList.getSelectionModel().getSelectedItem();
+            for (Course mine : student.getCourseList()) {
+                if (mine.getCourseCode().equals(code)) {
+                    student.removeCourse(mine);
+                    schedule.removeCourse(mine);
+                    saveData();
+                    root.setCenter(buildCoursesView());
+                    return;
+                }
+            }
+        });
+
+        HBox buttonRow = new HBox(10, addBtn, dropBtn);
+
+        view.getChildren().addAll(heading, lists, buttonRow);
         return view;
     }
 
