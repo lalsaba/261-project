@@ -144,36 +144,46 @@ public class JavaFx extends Application {
         heading.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
         view.getChildren().add(heading);
         Label heading2 = new Label("Upcoming Activities");
-        heading2.setStyle("-fx-front-size: 18px; -fx-font-weight: bold;");
+        heading2.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
         view.getChildren().add(heading2);
 
         ArrayList<Activity> priActs = schedule.getPriAct();
 
         Label highL = new Label("High:");
-        highL.setStyle("-fx-front-size: 15px; -fx-font-weight: bold;");
+        highL.setStyle("-fx-font-size: 15px; -fx-font-weight: bold;");
         view.getChildren().add(highL);
         for(Activity a: priActs){
             if(a.getPriority().equalsIgnoreCase("high")){
                 Label actl = new Label(a.getActivityTitle() + "|" + a.getStartTime());
                 view.getChildren().add(actl);
+                CheckBox cmp = new CheckBox();
+                cmp.setOnAction(e -> a.setCompleted());
+                view.getChildren().add(cmp);
+
             }
         }
         Label normL = new Label("Normal:");
-        normL.setStyle("-fx-front-size: 15px; -fx-font-weight: bold;");
+        normL.setStyle("-fx-font-size: 15px; -fx-font-weight: bold;");
         view.getChildren().add(normL);
         for(Activity a: priActs){
             if(a.getPriority().equalsIgnoreCase("normal")){
                 Label actl = new Label(a.getActivityTitle() + "|" + a.getStartTime());
                 view.getChildren().add(actl);
+                CheckBox cmp = new CheckBox();
+                cmp.setOnAction(e -> a.setCompleted());
+                view.getChildren().add(cmp);
             }
         }
         Label lowL = new Label("Low:");
-        lowL.setStyle("-fx-front-size: 15px; -fx-font-weight: bold;");
+        lowL.setStyle("-fx-font-size: 15px; -fx-font-weight: bold;");
         view.getChildren().add(lowL);
         for(Activity a: priActs){
             if(a.getPriority().equalsIgnoreCase("low")){
                 Label actl = new Label(a.getActivityTitle() + "|" + a.getStartTime());
                 view.getChildren().add(actl);
+                CheckBox cmp = new CheckBox();
+                cmp.setOnAction(e -> a.setCompleted());
+                view.getChildren().add(cmp);
             }
         }
         return view;
